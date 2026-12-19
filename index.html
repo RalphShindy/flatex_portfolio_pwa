@@ -149,9 +149,23 @@ input:focus-visible,select:focus-visible{
 }
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:12px 9px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+th{
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:var(--card);
+  font-size:10px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em
+}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-.table-wrap{overflow:auto;-webkit-overflow-scrolling:touch}
+.table-wrap{
+  max-height:420px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-color:#4a5359 transparent;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
 .pill{
   display:inline-block;border-radius:99px;
   background:var(--soft);padding:4px 9px;
@@ -226,6 +240,7 @@ footer{color:var(--muted);font-size:12px;margin-top:22px;line-height:1.55}
   .form-actions button{width:100%;min-height:46px}
   .chart-shell{height:230px}
   th,td{padding:11px 8px}
+  .table-wrap{max-height:360px}
   .actions button{min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){
