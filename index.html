@@ -3,34 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14233b">
+<meta name="theme-color" content="#0b0d0f">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Flatex Portfolio">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Flatex Portfolio</title>
 <style>
 :root{
-  color-scheme:light;
-  --bg:#f3f5f9;
-  --card:#fff;
-  --text:#182235;
-  --muted:#697386;
-  --line:#e5e9f0;
-  --accent:#315bea;
-  --accent-dark:#2448c5;
-  --green:#14804a;
-  --red:#c0392b;
-  --soft:#edf1f8;
-  --shadow:0 10px 30px rgba(24,34,53,.055);
+  color-scheme:dark;
+  --bg:#0b0d0f;
+  --card:#15191c;
+  --card-raised:#1b2024;
+  --text:#f4f6f7;
+  --muted:#8d969c;
+  --line:#2b3237;
+  --accent:#ff6b00;
+  --accent-dark:#e85f00;
+  --green:#55c46a;
+  --red:#ff6b64;
+  --soft:#242a2e;
+  --shadow:0 12px 34px rgba(0,0,0,.28);
 }
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{
   margin:0;
   background:
-    radial-gradient(circle at 82% 0%,rgba(49,91,234,.09),transparent 27rem),
+    radial-gradient(circle at 82% 0%,rgba(255,107,0,.07),transparent 27rem),
     var(--bg);
   color:var(--text);
   font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
@@ -43,8 +44,8 @@ header{
   color:#fff;
   padding:calc(26px + env(safe-area-inset-top)) max(20px,calc((100% - 1180px)/2)) 28px;
   background:
-    radial-gradient(circle at 90% 0%,rgba(88,124,255,.72),transparent 22rem),
-    linear-gradient(135deg,#10213f,#172e59 68%,#244786);
+    radial-gradient(circle at 90% 0%,rgba(255,107,0,.13),transparent 22rem),
+    linear-gradient(135deg,#0b0d0f,#13171a 72%,#1d2226);
 }
 header:after{
   content:"";
@@ -56,33 +57,38 @@ header:after{
   box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 68px rgba(255,255,255,.025);
 }
 header h1{margin:0;font-size:clamp(24px,4vw,30px);line-height:1.1;letter-spacing:-.03em}
-header p{margin:8px 0 0;color:#cad5e8;font-size:13px;max-width:560px}
+header p{margin:8px 0 0;color:#9da5aa;font-size:13px;max-width:560px}
 main{max-width:1180px;margin:0 auto;padding:24px 18px calc(48px + env(safe-area-inset-bottom))}
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
 button,.button{
   min-height:42px;
   border:0;border-radius:12px;
   padding:10px 15px;
-  background:var(--accent);color:white;
+  background:var(--accent);color:#111;
   font-weight:650;font-size:14px;
   cursor:pointer;
-  box-shadow:0 5px 14px rgba(49,91,234,.18);
+  box-shadow:0 5px 14px rgba(255,107,0,.18);
   transition:transform .15s ease,background .15s ease,box-shadow .15s ease;
 }
 button:hover{background:var(--accent-dark);transform:translateY(-1px)}
 button:active{transform:translateY(0)}
+button:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
+}
 button.secondary{
-  background:#fff;color:#344156;
+  background:#1b2024;color:#e7eaec;
   border:1px solid var(--line);
   box-shadow:0 3px 10px rgba(24,34,53,.04);
 }
-button.secondary:hover{background:#f8f9fc}
-button.danger{background:#fff1f0;color:#a52c22;box-shadow:none}
+button.secondary:hover{background:#242a2e}
+button.danger{background:#30201f;color:#ff918b;box-shadow:none}
+button.danger:hover{background:#402725}
 button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .card{
   background:var(--card);
-  border:1px solid rgba(223,228,237,.92);
+  border:1px solid #2a3035;
   border-radius:18px;
   padding:18px;
   min-width:0;
@@ -104,12 +110,12 @@ h2{font-size:17px;margin:0;letter-spacing:-.015em}
 form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .field{display:flex;flex-direction:column;gap:6px}
 .field.full{grid-column:1/-1}
-label{font-size:12px;color:#536176;font-weight:680}
+label{font-size:12px;color:#aab2b7;font-weight:680}
 input,select{
   width:100%;min-width:0;
-  border:1px solid #d8dee8;border-radius:11px;
+  border:1px solid #343b40;border-radius:11px;
   padding:11px 12px;
-  background:#fbfcfe;color:var(--text);
+  background:#101315;color:var(--text);
   font:inherit;
   transition:border .15s ease,box-shadow .15s ease,background .15s ease;
 }
@@ -126,15 +132,19 @@ input[type="date"]::-webkit-date-and-time-value{
 }
 input:focus,select:focus{
   outline:none;
-  background:#fff;
-  border-color:#7892f5;
-  box-shadow:0 0 0 3px rgba(49,91,234,.12);
+  background:#161b1e;
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px rgba(255,107,0,.14);
+}
+input:focus-visible,select:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:2px;
 }
 .form-actions{grid-column:1/-1;display:flex;gap:9px;flex-wrap:wrap;margin-top:4px}
 .notice{
-  background:#f1f5ff;
-  border:1px solid #dce5ff;
-  color:#40577d;
+  background:#1b2024;
+  border:1px solid #343b40;
+  color:#b8c0c5;
   padding:13px 14px;border-radius:12px;font-size:13px
 }
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -145,7 +155,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pill{
   display:inline-block;border-radius:99px;
   background:var(--soft);padding:4px 9px;
-  font-size:11px;color:#42526a;white-space:nowrap
+  font-size:11px;color:#b6bec3;white-space:nowrap
 }
 .positive{color:var(--green)}.negative{color:var(--red)}.muted{color:var(--muted)}
 .chart-shell{
@@ -166,9 +176,9 @@ canvas{width:100%;height:100%;display:block}
   padding:24px;
   text-align:center;
   color:var(--muted);
-  background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(249,250,252,.95));
+  background:linear-gradient(180deg,rgba(21,25,28,.94),rgba(11,13,15,.97));
 }
-.chart-empty strong{color:#46546b;font-size:14px}
+.chart-empty strong{color:#f4f6f7;font-size:14px}
 .chart-empty span{max-width:320px;font-size:12px;line-height:1.45}
 .chart-empty[hidden]{display:none}
 .small{font-size:12px;color:var(--muted)}
@@ -362,15 +372,15 @@ function drawChart(){
  if(arr.length<2){$('chartHint').textContent='Erfasse mindestens zwei Depotstände, um die Entwicklung zu sehen.';return;}
  const vals=arr.map(x=>Number(x.value)),min=Math.min(...vals),max=Math.max(...vals),pad={l:Math.max(58,Math.min(75,w*.17)),r:16,t:18,b:38},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
  const y=v=>pad.t+(max===min?ch/2:(max-v)/(max-min))*ch, x=i=>pad.l+i*cw/(arr.length-1);
- ctx.strokeStyle='#e5e9f0';ctx.lineWidth=1;ctx.fillStyle='#697386';ctx.font='12px -apple-system,system-ui,sans-serif';ctx.textAlign='right';
+ ctx.strokeStyle='#2b3237';ctx.lineWidth=1;ctx.fillStyle='#8d969c';ctx.font='12px -apple-system,system-ui,sans-serif';ctx.textAlign='right';
  for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();ctx.fillText(new Intl.NumberFormat('de-AT',{notation:'compact',maximumFractionDigits:1}).format(v)+' €',pad.l-9,yy+4);}
  ctx.beginPath();arr.forEach((p,i)=>i?ctx.lineTo(x(i),y(Number(p.value))):ctx.moveTo(x(i),y(Number(p.value))));
- const area=ctx.createLinearGradient(0,pad.t,0,h-pad.b);area.addColorStop(0,'rgba(49,91,234,.22)');area.addColorStop(1,'rgba(49,91,234,.015)');
+ const area=ctx.createLinearGradient(0,pad.t,0,h-pad.b);area.addColorStop(0,'rgba(255,107,0,.24)');area.addColorStop(1,'rgba(255,107,0,.015)');
  ctx.lineTo(x(arr.length-1),h-pad.b);ctx.lineTo(x(0),h-pad.b);ctx.closePath();ctx.fillStyle=area;ctx.fill();
  ctx.beginPath();arr.forEach((p,i)=>i?ctx.lineTo(x(i),y(Number(p.value))):ctx.moveTo(x(i),y(Number(p.value))));
- ctx.strokeStyle='#315bea';ctx.lineWidth=3;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
- arr.forEach((p,i)=>{ctx.fillStyle='#fff';ctx.strokeStyle='#315bea';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x(i),y(Number(p.value)),4,0,Math.PI*2);ctx.fill();ctx.stroke();});
- ctx.fillStyle='#697386';ctx.textAlign='center';ctx.fillText(date(arr[0].date),pad.l,h-12);ctx.fillText(date(arr[arr.length-1].date),w-pad.r,h-12);
+ ctx.strokeStyle='#ff6b00';ctx.lineWidth=3;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+ arr.forEach((p,i)=>{ctx.fillStyle='#15191c';ctx.strokeStyle='#ff6b00';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x(i),y(Number(p.value)),4,0,Math.PI*2);ctx.fill();ctx.stroke();});
+ ctx.fillStyle='#8d969c';ctx.textAlign='center';ctx.fillText(date(arr[0].date),pad.l,h-12);ctx.fillText(date(arr[arr.length-1].date),w-pad.r,h-12);
  $('chartHint').textContent=arr.length+' Depotstände · Gesamtwert inklusive Cash';
 }
 $('transactionForm').addEventListener('submit',e=>{e.preventDefault();const obj={id:editTx||makeId(),date:$('txDate').value,type:$('txType').value,amount:Number($('txAmount').value),note:$('txNote').value.trim()};if(!obj.date||!(obj.amount>0))return;if(editTx){data.transactions=data.transactions.map(x=>x.id===editTx?obj:x);}else data.transactions.push(obj);if(save())resetTx();});
