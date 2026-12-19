@@ -113,6 +113,17 @@ input,select{
   font:inherit;
   transition:border .15s ease,box-shadow .15s ease,background .15s ease;
 }
+input[type="date"]{
+  display:block;
+  max-width:100%;
+  min-inline-size:0;
+  appearance:none;
+  -webkit-appearance:none;
+}
+input[type="date"]::-webkit-date-and-time-value{
+  min-height:1.25em;
+  text-align:left;
+}
 input:focus,select:focus{
   outline:none;
   background:#fff;
@@ -137,7 +148,29 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   font-size:11px;color:#42526a;white-space:nowrap
 }
 .positive{color:var(--green)}.negative{color:var(--red)}.muted{color:var(--muted)}
-canvas{width:100%;height:250px;display:block}
+.chart-shell{
+  position:relative;
+  width:100%;
+  height:250px;
+  overflow:hidden;
+}
+canvas{width:100%;height:100%;display:block}
+.chart-empty{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:24px;
+  text-align:center;
+  color:var(--muted);
+  background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(249,250,252,.95));
+}
+.chart-empty strong{color:#46546b;font-size:14px}
+.chart-empty span{max-width:320px;font-size:12px;line-height:1.45}
+.chart-empty[hidden]{display:none}
 .small{font-size:12px;color:var(--muted)}
 .empty{text-align:center;color:var(--muted);padding:28px 8px}
 .actions{display:flex;gap:6px;justify-content:flex-end}
@@ -181,7 +214,7 @@ footer{color:var(--muted);font-size:12px;margin-top:22px;line-height:1.55}
   input,select{min-height:46px;font-size:16px}
   .form-actions{display:grid;grid-template-columns:1fr}
   .form-actions button{width:100%;min-height:46px}
-  canvas{height:230px}
+  .chart-shell{height:230px}
   th,td{padding:11px 8px}
   .actions button{min-height:40px}
 }
@@ -236,7 +269,10 @@ footer{color:var(--muted);font-size:12px;margin-top:22px;line-height:1.55}
 
   <section class="card">
     <div class="section-head"><h2>Depotentwicklung</h2><span class="pill">Historische Stände</span></div>
-    <canvas id="chart" width="1000" height="270" aria-label="Diagramm der Depotentwicklung"></canvas>
+    <div class="chart-shell">
+      <canvas id="chart" width="1000" height="270" aria-label="Diagramm der Depotentwicklung"></canvas>
+      <div class="chart-empty" id="chartEmpty" hidden><strong>Noch nicht genug Daten</strong><span>Erfasse mindestens zwei Depotstände, um die Entwicklung zu sehen.</span></div>
+    </div>
     <div class="small" id="chartHint">Erfasse mindestens zwei Depotstände, um die Entwicklung zu sehen.</div>
   </section>
 
@@ -265,15 +301,20 @@ footer{color:var(--muted);font-size:12px;margin-top:22px;line-height:1.55}
 <script>
 (() => {
 const KEY='flatex-portfolio-v1';
+const typeName={deposit:'Einzahlung',dividend:'Dividende netto',tax:'KESt Thesaurierung'};
 let data=load(), editTx=null, editSnap=null;
 const $=id=>document.getElementById(id);
-const today=new Date().toISOString().slice(0,10);
+function localDate(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+const today=localDate();
 $('txDate').value=today; $('snapDate').value=today;
-function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.transactions)&&Array.isArray(x.snapshots))return x;}catch(e){}return {transactions:[],snapshots:[]};}
-function save(){localStorage.setItem(KEY,JSON.stringify(data));render();}
+function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const [y,m,d]=s.split('-').map(Number),x=new Date(y,m-1,d,12);return x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===d;}
+function validData(x){return !!x&&Array.isArray(x.transactions)&&Array.isArray(x.snapshots)&&x.transactions.every(t=>t&&typeof t.id==='string'&&validDate(t.date)&&Object.prototype.hasOwnProperty.call(typeName,t.type)&&Number.isFinite(Number(t.amount))&&Number(t.amount)>0&&typeof t.note==='string')&&x.snapshots.every(s=>s&&typeof s.id==='string'&&validDate(s.date)&&Number.isFinite(Number(s.value))&&Number(s.value)>=0&&(s.flatex===''||s.flatex==null||Number.isFinite(Number(s.flatex))));}
+function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return {transactions:[],snapshots:[]};const x=JSON.parse(raw);if(validData(x))return x;}catch(e){console.error('Lokale Daten konnten nicht geladen werden.',e);}return {transactions:[],snapshots:[]};}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));render();return true;}catch(e){console.error('Lokale Daten konnten nicht gespeichert werden.',e);alert('Die Daten konnten nicht gespeichert werden. Prüfe den verfügbaren Browser-Speicher.');return false;}}
+function makeId(){if(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')return globalThis.crypto.randomUUID();return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;}
 function money(n){return new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR'}).format(n);}
 function pct(n){return new Intl.NumberFormat('de-AT',{style:'percent',minimumFractionDigits:2,maximumFractionDigits:2}).format(n);}
-function date(s){if(!s)return '–';return new Intl.DateTimeFormat('de-AT').format(new Date(s+'T12:00:00'));}
+function date(s){if(!validDate(s))return '–';const [y,m,d]=s.split('-').map(Number);return new Intl.DateTimeFormat('de-AT').format(new Date(y,m-1,d,12));}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function sum(type){return data.transactions.filter(t=>t.type===type).reduce((a,t)=>a+Number(t.amount),0);}
 function lastSnapshot(){return [...data.snapshots].sort((a,b)=>b.date.localeCompare(a.date))[0]||null;}
@@ -304,7 +345,6 @@ function render(){
  const ds=data.transactions.filter(t=>t.type==='deposit').map(t=>t.date).sort();$('firstDeposit').textContent=ds.length?date(ds[0]):'–';
  renderTransactions();renderSnapshots();drawChart();
 }
-const typeName={deposit:'Einzahlung',dividend:'Dividende netto',tax:'KESt Thesaurierung'};
 function renderTransactions(){
  const rows=[...data.transactions].sort((a,b)=>b.date.localeCompare(a.date));
  $('txCount').textContent=rows.length+' Einträge';
@@ -315,22 +355,28 @@ function renderSnapshots(){
  $('snapRows').innerHTML=rows.length?rows.map(s=>`<tr><td>${date(s.date)}</td><td class="num">${money(Number(s.value))}</td><td class="num">${s.flatex===''||s.flatex==null?'–':money(Number(s.flatex))}</td><td><div class="actions"><button class="secondary" data-edit-snap="${s.id}">Ändern</button><button class="danger" data-del-snap="${s.id}">Löschen</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="empty">Noch keine Depotstände erfasst.</td></tr>';
 }
 function drawChart(){
- const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+ const c=$('chart'),ctx=c.getContext('2d'),rect=c.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,rect.width),h=Math.max(1,rect.height);
+ c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const arr=[...data.snapshots].sort((a,b)=>a.date.localeCompare(b.date));
- if(arr.length<2){ctx.fillStyle='#667085';ctx.font='16px system-ui';ctx.textAlign='center';ctx.fillText('Mindestens zwei Depotstände erforderlich',w/2,h/2);$('chartHint').textContent='Erfasse mindestens zwei Depotstände, um die Entwicklung zu sehen.';return;}
- const vals=arr.map(x=>Number(x.value)),min=Math.min(...vals),max=Math.max(...vals),pad={l:75,r:25,t:20,b:42},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+ $('chartEmpty').hidden=arr.length>=2;
+ if(arr.length<2){$('chartHint').textContent='Erfasse mindestens zwei Depotstände, um die Entwicklung zu sehen.';return;}
+ const vals=arr.map(x=>Number(x.value)),min=Math.min(...vals),max=Math.max(...vals),pad={l:Math.max(58,Math.min(75,w*.17)),r:16,t:18,b:38},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
  const y=v=>pad.t+(max===min?ch/2:(max-v)/(max-min))*ch, x=i=>pad.l+i*cw/(arr.length-1);
- ctx.strokeStyle='#e4e8ee';ctx.lineWidth=1;ctx.fillStyle='#667085';ctx.font='12px system-ui';ctx.textAlign='right';
+ ctx.strokeStyle='#e5e9f0';ctx.lineWidth=1;ctx.fillStyle='#697386';ctx.font='12px -apple-system,system-ui,sans-serif';ctx.textAlign='right';
  for(let i=0;i<=4;i++){const v=min+(max-min)*i/4,yy=y(v);ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke();ctx.fillText(new Intl.NumberFormat('de-AT',{notation:'compact',maximumFractionDigits:1}).format(v)+' €',pad.l-9,yy+4);}
- ctx.strokeStyle='#2457d6';ctx.lineWidth=3;ctx.beginPath();arr.forEach((p,i)=>i?ctx.lineTo(x(i),y(Number(p.value))):ctx.moveTo(x(i),y(Number(p.value))));ctx.stroke();
- arr.forEach((p,i)=>{ctx.fillStyle='#2457d6';ctx.beginPath();ctx.arc(x(i),y(Number(p.value)),4,0,Math.PI*2);ctx.fill();});
- ctx.fillStyle='#667085';ctx.textAlign='center';ctx.fillText(date(arr[0].date),pad.l,h-12);ctx.fillText(date(arr[arr.length-1].date),w-pad.r,h-12);
+ ctx.beginPath();arr.forEach((p,i)=>i?ctx.lineTo(x(i),y(Number(p.value))):ctx.moveTo(x(i),y(Number(p.value))));
+ const area=ctx.createLinearGradient(0,pad.t,0,h-pad.b);area.addColorStop(0,'rgba(49,91,234,.22)');area.addColorStop(1,'rgba(49,91,234,.015)');
+ ctx.lineTo(x(arr.length-1),h-pad.b);ctx.lineTo(x(0),h-pad.b);ctx.closePath();ctx.fillStyle=area;ctx.fill();
+ ctx.beginPath();arr.forEach((p,i)=>i?ctx.lineTo(x(i),y(Number(p.value))):ctx.moveTo(x(i),y(Number(p.value))));
+ ctx.strokeStyle='#315bea';ctx.lineWidth=3;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+ arr.forEach((p,i)=>{ctx.fillStyle='#fff';ctx.strokeStyle='#315bea';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x(i),y(Number(p.value)),4,0,Math.PI*2);ctx.fill();ctx.stroke();});
+ ctx.fillStyle='#697386';ctx.textAlign='center';ctx.fillText(date(arr[0].date),pad.l,h-12);ctx.fillText(date(arr[arr.length-1].date),w-pad.r,h-12);
  $('chartHint').textContent=arr.length+' Depotstände · Gesamtwert inklusive Cash';
 }
-$('transactionForm').addEventListener('submit',e=>{e.preventDefault();const obj={id:editTx||crypto.randomUUID(),date:$('txDate').value,type:$('txType').value,amount:Number($('txAmount').value),note:$('txNote').value.trim()};if(!obj.date||!(obj.amount>0))return;if(editTx){data.transactions=data.transactions.map(x=>x.id===editTx?obj:x);}else data.transactions.push(obj);resetTx();save();});
+$('transactionForm').addEventListener('submit',e=>{e.preventDefault();const obj={id:editTx||makeId(),date:$('txDate').value,type:$('txType').value,amount:Number($('txAmount').value),note:$('txNote').value.trim()};if(!obj.date||!(obj.amount>0))return;if(editTx){data.transactions=data.transactions.map(x=>x.id===editTx?obj:x);}else data.transactions.push(obj);if(save())resetTx();});
 function resetTx(){editTx=null;$('transactionForm').reset();$('txDate').value=today;$('txSubmit').textContent='Transaktion speichern';$('txCancel').hidden=true;}
 $('txCancel').onclick=resetTx;
-$('snapshotForm').addEventListener('submit',e=>{e.preventDefault();const obj={id:editSnap||crypto.randomUUID(),date:$('snapDate').value,value:Number($('snapValue').value),flatex:$('snapFlatex').value===''?'':Number($('snapFlatex').value)};if(!obj.date||!(obj.value>=0))return;if(editSnap)data.snapshots=data.snapshots.map(x=>x.id===editSnap?obj:x);else data.snapshots.push(obj);resetSnap();save();});
+$('snapshotForm').addEventListener('submit',e=>{e.preventDefault();const obj={id:editSnap||makeId(),date:$('snapDate').value,value:Number($('snapValue').value),flatex:$('snapFlatex').value===''?'':Number($('snapFlatex').value)};if(!obj.date||!(obj.value>=0))return;if(editSnap)data.snapshots=data.snapshots.map(x=>x.id===editSnap?obj:x);else data.snapshots.push(obj);if(save())resetSnap();});
 function resetSnap(){editSnap=null;$('snapshotForm').reset();$('snapDate').value=today;$('snapSubmit').textContent='Depotstand speichern';$('snapCancel').hidden=true;}
 $('snapCancel').onclick=resetSnap;
 document.addEventListener('click',e=>{
@@ -342,10 +388,13 @@ document.addEventListener('click',e=>{
 });
 $('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({...data,exportedAt:new Date().toISOString(),formatVersion:1},null,2)],{type:'application/json'});download(blob,'flatex-backup-'+today+'.json');};
 $('importBtn').onclick=()=>$('importFile').click();
-$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!Array.isArray(x.transactions)||!Array.isArray(x.snapshots))throw Error();if(!confirm('Backup importieren und den aktuellen lokalen Datenbestand vollständig ersetzen?'))return;data={transactions:x.transactions,snapshots:x.snapshots};save();alert('Backup erfolgreich importiert.');}catch(err){alert('Datei ist kein gültiges Flatex-Portfolio-Backup.');}e.target.value='';};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!validData(x))throw Error('Ungültiges Backup');if(!confirm('Backup importieren und den aktuellen lokalen Datenbestand vollständig ersetzen?'))return;data={transactions:x.transactions,snapshots:x.snapshots};if(save())alert('Backup erfolgreich importiert.');}catch(err){console.error('Backup konnte nicht importiert werden.',err);alert('Datei ist kein gültiges Flatex-Portfolio-Backup.');}e.target.value='';};
 $('csvBtn').onclick=()=>{const lines=[['Datum','Typ','Betrag EUR','Notiz'],...data.transactions.map(t=>[t.date,typeName[t.type],Number(t.amount).toFixed(2),t.note||''])];const csv=lines.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');download(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),'flatex-transaktionen-'+today+'.csv');};
-function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),0);}
 render();
+let chartResizeTimer;
+window.addEventListener('resize',()=>{clearTimeout(chartResizeTimer);chartResizeTimer=setTimeout(drawChart,120)});
+if ('ResizeObserver' in window) new ResizeObserver(drawChart).observe($('chart'));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
